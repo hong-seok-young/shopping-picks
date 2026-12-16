@@ -6,7 +6,10 @@
   var PREF = 'sp:deck';
   function pref() { try { return localStorage.getItem(PREF); } catch (e) { return null; } }
   function setPref(v) { try { localStorage.setItem(PREF, v); } catch (e) {} }
+  // pages whose list itself is the point (cosmetics: ranking tables) open on the list; the viewer only opens when tapped
+  var MANUAL = /^cosmetics\.html$/.test(PAGE);
   function wantDeck() {
+    if (MANUAL) return false;
     var p = pref();
     if (p === 'off') return false;
     if (p === 'on') return true;
@@ -343,8 +346,8 @@
       else if (window.spOverlay) { switched++; window.spOverlay(function () { switched--; to === 'list' ? open() : close(); }); }
       to === 'list' ? close() : open();
     }
-    dk.querySelector('.ls').onclick = function () { setPref('off'); swap('list'); };
-    openBtn.onclick = function () { setPref('on'); swap('deck'); };
+    dk.querySelector('.ls').onclick = function () { if (!MANUAL) setPref('off'); swap('list'); };
+    openBtn.onclick = function () { if (!MANUAL) setPref('on'); swap('deck'); };
     if (wantDeck()) open(); else close();
     function late() { setTimeout(function () { if (!dk.hidden) rebuild(null); }, 150); }
     if (document.readyState === 'complete') late(); else addEventListener('load', late);

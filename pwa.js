@@ -2,7 +2,7 @@
 // for a few seconds and then gets swapped out from under the reader: keep the page covered by a loader until the viewer is up.
 (function () {
   var page = location.pathname.split('/').pop() || 'index.html';
-  if (/^(index|cart)\.html$/.test(page)) return;
+  if (/^(index|cart|cosmetics)\.html$/.test(page)) return; // no viewer, or a page that opens on its list (deck.js MANUAL)
   var p = null; try { p = localStorage.getItem('sp:deck'); } catch (e) {}
   var on = p === 'on' || (p !== 'off' && (matchMedia('(max-width: 760px)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true));
   if (!on) return;
