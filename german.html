@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#a3101f"><link rel="apple-touch-icon" href="icons/n190-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="190"><script src="pwa.js"></script><script src="sync.js"></script><script src="cart.js" defer></script><script src="live.js" defer></script><script src="revgroup.js" defer></script><script src="deck.js" defer></script>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="icons/n190-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="190"><script src="pwa.js"></script><script src="sync.js"></script><script src="cart.js" defer></script><script src="live.js" defer></script><script src="revgroup.js" defer></script><script src="ui.js" defer></script><script src="deck.js" defer></script>
 <title>독일군</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -44,6 +44,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:5px 6px
 .lb .nav{display:flex;gap:10px}.lb .nav button{font:inherit;font-weight:700;background:#262f47;color:#e6e9f0;border:1px solid #3a4562;border-radius:8px;padding:8px 16px;cursor:pointer}
 footer{font-size:.8rem;color:var(--muted)}.funnel{display:flex!important;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:2px}.funnel .f{flex:0 0 auto;flex-direction:row!important;align-items:baseline;gap:5px;padding:5px 10px!important;border-radius:8px}.funnel .f b{font-size:.95rem!important}.funnel .f span{font-size:.74rem!important;white-space:nowrap}
 </style>
+<link rel="stylesheet" href="ui.css">
 <div class="wrap">
 <a class="back" href="./">← 목록</a>
 <header><h1>독일군 스니커즈 (290)</h1></header>
@@ -144,7 +145,7 @@ footer{font-size:.8rem;color:var(--muted)}.funnel{display:flex!important;flex-wr
 const lb=document.createElement('div');lb.className='lb';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');
 lb.innerHTML='<img alt=""><div class="cap"></div><div class="nav"><button type="button" data-d="-1">← 이전</button><button type="button" data-x>닫기</button><button type="button" data-d="1">다음 →</button></div>';
 document.body.appendChild(lb);let cur=[],ci=0;
-const show=()=>{const p=cur[ci];const im=lb.querySelector('img');im.src=p.u;im.alt=p.h+'cm '+p.w+'kg 착용 후기 사진';lb.querySelector('.cap').textContent=p.h+'/'+p.w+' · '+(p.o||'')+(p.c?' — '+p.c:'')+'  ('+(ci+1)+'/'+cur.length+')';};
+const show=()=>{const p=cur[ci];const im=lb.querySelector('img');im.src=p.u;im.alt=p.h+'cm '+p.w+'kg 착용 후기 사진';lb.querySelector('.cap').textContent=(p.h?p.h+'/'+p.w+' · '+(p.o||'')+(p.c?' — ':''):'')+(p.c||'')+'  ('+(ci+1)+'/'+cur.length+')';};
 document.querySelectorAll('.gal').forEach(g=>{const ph=JSON.parse(g.dataset.ph);g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{cur=ph;ci=+b.dataset.i;show();lb.classList.add('on');lb.querySelector('[data-x]').focus();}));});
 lb.addEventListener('click',e=>{const t=e.target;if(t===lb||t.hasAttribute('data-x'))lb.classList.remove('on');else if(t.dataset.d){ci=(ci+ +t.dataset.d+cur.length)%cur.length;show();}});
 document.addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;if(e.key==='Escape')lb.classList.remove('on');if(e.key==='ArrowRight'){ci=(ci+1)%cur.length;show();}if(e.key==='ArrowLeft'){ci=(ci-1+cur.length)%cur.length;show();}});

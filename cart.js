@@ -18,7 +18,8 @@
     var img = s.querySelector('.gal img');
     var page = location.pathname.split('/').pop() || 'index.html';
     var h1 = document.querySelector('h1');
-    return { id: pidOf(s), name: name, brand: txt(s.querySelector('.brand')), price: price, size: size, img: img ? img.getAttribute('src') : '', page: page, cat: h1 ? txt(h1) : document.title, t: Date.now() };
+    var go = s.querySelector('a.go');
+    return { id: pidOf(s), url: s.dataset.buy || (go ? go.href : ''), name: name, brand: txt(s.querySelector('.brand')), price: price, size: size, img: img ? img.getAttribute('src') : '', page: page, cat: h1 ? txt(h1) : document.title, t: Date.now() };
   }
   window.spCart = {
     load: load,
