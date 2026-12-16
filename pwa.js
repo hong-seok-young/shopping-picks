@@ -1,3 +1,22 @@
+// Phones open the one-by-one viewer (deck.js). Decide that before the first paint, so the long list never shows
+// for a few seconds and then gets swapped out from under the reader: keep the page covered by a loader until the viewer is up.
+(function () {
+  var page = location.pathname.split('/').pop() || 'index.html';
+  if (/^(index|cart)\.html$/.test(page)) return;
+  var p = null; try { p = localStorage.getItem('sp:deck'); } catch (e) {}
+  var on = p === 'on' || (p !== 'off' && (matchMedia('(max-width: 760px)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true));
+  if (!on) return;
+  var de = document.documentElement; de.classList.add('dk-pre');
+  var st = document.createElement('style');
+  st.textContent = 'html.dk-pre,html.dk-pre body{overflow:hidden!important;background:var(--surface,#fff)!important}html.dk-pre body{visibility:hidden}' +
+    'html.dk-pre .dk,html.dk-pre .splg,html.dk-pre .lb,html.dk-pre .pwasbg{visibility:visible}' +
+    'html.dk-pre body::before{content:"";visibility:visible;position:fixed;left:50%;top:45%;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid #e8eaee;border-top-color:#111418;border-radius:50%;animation:dkpre .8s linear infinite;z-index:1}' +
+    '@keyframes dkpre{to{transform:rotate(360deg)}}';
+  document.head.appendChild(st);
+  // safety net: never leave the page covered if the viewer script fails to start (counted from when the page has arrived, so a slow network doesn't uncover the list early)
+  addEventListener('DOMContentLoaded', function () { setTimeout(function () { de.classList.remove('dk-pre'); }, 4000); });
+})();
+
 // install-to-home-screen: native prompt when the browser offers it, otherwise a step-by-step sheet per browser
 (function () {
   var deferred = null;

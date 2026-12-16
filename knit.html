@@ -1710,6 +1710,7 @@ fetch("photos.json").then(r=>r.ok?r.json():{}).catch(()=>({})).then(idx=>{
   document.querySelectorAll("section.item").forEach(sec=>{
     const list=(idx[sec.dataset.g]||[]).slice().sort((a,b)=>(Math.abs(a.h-190)+0.8*Math.abs(a.w-98))-(Math.abs(b.h-190)+0.8*Math.abs(b.w-98)));
     const head=sec.querySelector(".galhead"), gal=sec.querySelector(".gal");
+    if(!head||!gal)return;
     if(!list.length){head.textContent="비슷한 체형 착샷: 정리 중";head.classList.add("none");return;}
     head.textContent=`비슷한 체형 착샷 ${list.length}장 · 190/98에 가까운 순 · 누르면 크게 보여요`;
     gal.innerHTML=list.map((p,i)=>{const close=Math.abs(p.h-190)<=3&&Math.abs(p.w-98)<=5;

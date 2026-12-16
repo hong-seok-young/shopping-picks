@@ -123,7 +123,7 @@
 
     var openBtn = document.createElement('button'); openBtn.type = 'button'; openBtn.className = 'dk-open'; openBtn.textContent = '한 개씩 크게 보기';
     document.body.appendChild(openBtn);
-    addEventListener('spstate', function () { if (!dk.hidden) rebuild(idx); });
+    addEventListener('spstate', function () { if (!dk.hidden) rebuild(null); });
     if (V) V.on(function () { if (!dk.hidden) rebuild(0); });
 
     function btn(parent, label, on, fn, cls) {
@@ -153,15 +153,17 @@
     function source() {
       var gs = filter.g >= 0 ? [groups[filter.g]] : null;
       if (!V) return gs ? gs[0].items : all.filter(function (s) { return !s.dataset.dup; });
-      // with sort/filter options: order inside each type, types stay apart (different uses are not ranked against each other)
+      // with sort/filter options: order inside each type, types stay apart (different uses are not ranked against each other).
+      // A product's rank counts every product of its type (the same number the list view shows), hidden ones included.
       var out = [];
-      (gs || groups).forEach(function (g) { V.order(g.items.filter(visible)).forEach(function (s) { out.push(s); }); });
+      (gs || groups).forEach(function (g) { V.order(g.items).forEach(function (s, i) { s._dkr = i + 1; out.push(s); }); });
       return out;
     }
 
     function photos(s) { return [].map.call(s.querySelectorAll('.gal button'), function (b) { var im = b.querySelector('img'), sp = b.querySelector('span'); return { src: im ? im.getAttribute('src') : '', alt: im ? im.alt : '', cap: txt(sp) }; }); }
     function rankText(s) {
-      var r = V ? s.dataset.vrank : txt(s.querySelector('.rank'));
+      // without view options use the card's own rank as built (the list's "전체 순위" tab renumbers the visible .rank)
+      var r = V ? s._dkr : (s.dataset.crank || txt(s.querySelector('.rank')));
       if (!r) return '';
       return (groups.length > 1 && s._grp ? s._grp + ' ' : '') + (V && V.state.f ? V.state.f + ' ' : '') + r + '위';
     }
@@ -230,7 +232,7 @@
 
     function fill(i) {
       var slide = track.children[i]; if (!slide || slide.dataset.on) return;
-      var s = list[i]; slide.dataset.on = '1'; slide.innerHTML = slideHTML(s);
+      var s = list[i]; slide.dataset.on = '1'; slide._h = slideHTML(s); slide.innerHTML = slide._h;
       if (s.querySelector('.gal') && !s.querySelector('.gal button')) setTimeout(function () { if (s.querySelector('.gal button') && list[i] === s) { drain(i); fill(i); } }, 1500);
       syncMemo(slide, s);
       var dm = slide.querySelector('.dk-memo');
@@ -243,7 +245,15 @@
         var sb = s.querySelectorAll('.gal button')[+b.dataset.i]; if (sb) sb.click();
       });
     }
-    function drain(i) { var slide = track.children[i]; if (slide && slide.dataset.on) { slide.innerHTML = ''; delete slide.dataset.on; } }
+    function drain(i) { var slide = track.children[i]; if (slide && slide.dataset.on) { slide.innerHTML = ''; slide._h = ''; delete slide.dataset.on; } }
+    // page data changed (prices, sync, tools): redraw only slides whose content changed, keeping where the reader scrolled to
+    function refreshSlides() {
+      for (var j = 0; j < list.length; j++) {
+        var slide = track.children[j]; if (!slide || !slide.dataset.on) continue;
+        if (slideHTML(list[j]) === slide._h) { syncMemo(slide, list[j]); continue; }
+        var y = slide.scrollTop; drain(j); fill(j); slide.scrollTop = y;
+      }
+    }
 
     var pop = cta.querySelector('.pop');
     cta.addEventListener('click', function (e) {
@@ -253,6 +263,7 @@
       if (t === 'memo') { var slide = track.children[idx]; var dm = slide && slide.querySelector('.dk-memo'); if (dm) { dm.hidden = false; dm.focus(); } return; }
       var sb = s.querySelector('.itools button[data-t="' + t + '"]'); if (sb) sb.click();
       if (t === 'low' || t === 'del') { var keep = idx; rebuild(Math.min(keep, list.length - 2)); return; }
+      if (t === 'star' && filter.star) { rebuild(Math.min(idx, list.length - 2)); return; }
       setTimeout(syncCta, 0);
     });
     document.addEventListener('click', function (e) { if (!pop.hidden && !e.target.closest('.dk-more')) pop.hidden = true; });
@@ -265,8 +276,17 @@
       try { sessionStorage.setItem('sp:deckpos:' + PAGE, JSON.stringify({ g: filter.g, star: filter.star, k: list[idx] ? keyOf(list[idx]) : '' })); } catch (e) {}
     }
 
+    // rebuild(n): show the n-th product of the new list (a tab, sort or filter change starts at 0).
+    // rebuild(null): the data underneath changed — keep the product that is on screen, wherever it moved to.
     function rebuild(at) {
-      list = source().filter(visible);
+      var keep = at === null ? list[idx] : null;
+      var next = source().filter(visible);
+      if (keep && next.length === list.length && next.every(function (s, j) { return s === list[j]; })) {
+        // same products in the same order: nothing moves, just redraw what changed
+        drawChips(); refreshSlides(); around(); return;
+      }
+      if (keep) { var k = next.indexOf(keep); at = k >= 0 ? k : Math.min(idx, next.length - 1); }
+      list = next;
       track.replaceChildren();
       if (!list.length) {
         var e = document.createElement('div'); e.className = 'dk-empty'; e.textContent = filter.star ? '찜한 상품이 없어요. 아래 하트를 누르면 여기에 모여요.' : '조건에 맞는 상품이 없어요.'; track.appendChild(e);
@@ -278,15 +298,22 @@
       around();
     }
 
-    var raf = 0;
+    var raf = 0, moving = 0;
+    function settle() {
+      var w = track.clientWidth || 1; var n = Math.max(0, Math.min(list.length - 1, Math.round(track.scrollLeft / w)));
+      if (n !== idx && list.length) { idx = n; pop.hidden = true; around(); }
+    }
     track.addEventListener('scroll', function () {
+      clearTimeout(moving); moving = setTimeout(function () { moving = 0; }, 180);
       if (raf) return;
-      raf = setTimeout(function () {
-        raf = 0; var w = track.clientWidth || 1; var n = Math.round(track.scrollLeft / w);
-        if (n !== idx) { idx = n; pop.hidden = true; around(); }
-      }, 60);
+      raf = setTimeout(function () { raf = 0; settle(); }, 60);
     }, { passive: true });
-    addEventListener('resize', function () { if (!dk.hidden) track.scrollLeft = idx * track.clientWidth; });
+    // the width changes on rotation / window resize: put the same product back in place (not while a swipe is still moving)
+    var lastW = 0;
+    addEventListener('resize', function () {
+      if (dk.hidden) return; var w = track.clientWidth; if (!w || w === lastW) return; lastW = w;
+      if (!moving) track.scrollLeft = idx * w;
+    });
     document.addEventListener('keydown', function (e) {
       if (dk.hidden || /TEXTAREA|INPUT/.test((document.activeElement || {}).tagName || '')) return;
       if (document.querySelector('.lb.on')) return;
@@ -297,13 +324,18 @@
     function open() {
       dk.hidden = false; openBtn.hidden = true; document.documentElement.style.overflow = 'hidden'; document.documentElement.classList.add('dk-on'); var bd = document.querySelector('.spu'); if (bd && !bd.closest('.dk-top')) dk.querySelector('.dk-top').insertBefore(bd, dk.querySelector('.ls'));
       var at = 0;
+      var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type;
       try {
-        var p = JSON.parse(sessionStorage.getItem('sp:deckpos:' + PAGE) || 'null');
+        // coming back (back button / reload / list ⇄ viewer switch) resumes where you were; arriving fresh starts at the first product
+        var p = (resumed || nav === 'back_forward' || nav === 'reload') ? JSON.parse(sessionStorage.getItem('sp:deckpos:' + PAGE) || 'null') : null;
+        resumed = true;
         if (p) { filter.g = p.g < groups.length ? p.g : -1; filter.star = !!p.star; var l = source().filter(visible); var k = l.findIndex(function (s) { return keyOf(s) === p.k; }); at = k < 0 ? 0 : k; }
       } catch (e) {}
       rebuild(at);
+      document.documentElement.classList.remove('dk-pre');
     }
-    function close() { dk.hidden = true; openBtn.hidden = false; document.documentElement.style.overflow = ''; document.documentElement.classList.remove('dk-on'); var bd = dk.querySelector('.spu'), ab = document.querySelector('.appbar'); if (bd && ab) ab.insertBefore(bd, ab.querySelector('.ab-cart')); }
+    var resumed = false;
+    function close() { document.documentElement.classList.remove('dk-pre'); dk.hidden = true; openBtn.hidden = false; document.documentElement.style.overflow = ''; document.documentElement.classList.remove('dk-on'); var bd = dk.querySelector('.spu'), ab = document.querySelector('.appbar'); if (bd && ab) ab.insertBefore(bd, ab.querySelector('.ab-cart')); }
     // switching views is one step of history: back returns to the view you came from
     var switched = 0;
     function swap(to) {
@@ -314,9 +346,12 @@
     dk.querySelector('.ls').onclick = function () { setPref('off'); swap('list'); };
     openBtn.onclick = function () { setPref('on'); swap('deck'); };
     if (wantDeck()) open(); else close();
+    function late() { setTimeout(function () { if (!dk.hidden) rebuild(null); }, 150); }
+    if (document.readyState === 'complete') late(); else addEventListener('load', late);
   }
 
-  // run after the page's own load-time scripts (type nav, tools, view bar) have built the cards
-  function go() { setTimeout(init, 60); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  // start as soon as the cards are parsed (big pages take seconds to finish loading every photo);
+  // the page's own load-time scripts (type nav, ★/↓/✕ tools, view bar) are picked up by late() above without moving the reader
+  function go() { setTimeout(function () { init(); if (!document.querySelector('section.item')) document.documentElement.classList.remove('dk-pre'); }, 0); }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', go); else go();
 })();

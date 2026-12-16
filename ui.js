@@ -28,7 +28,6 @@
       if (state.f) { var d = (effOf(b)[state.f] || 0) - (effOf(a)[state.f] || 0); if (Math.abs(d) > 1e-6) return d; }
       return num(a, state.sort) - num(b, state.sort);
     });
-    out.forEach(function (s, i) { s.dataset.vrank = i + 1; });
     return out;
   }
   function label() {
@@ -90,7 +89,7 @@
       groups.forEach(function (g) {
         var ord = order(g.items), last = g.t;
         g.items.forEach(function (s) { if (ord.indexOf(s) < 0) s.classList.add('v-off'); });
-        ord.forEach(function (s) { s.classList.remove('v-off'); last.after(s); last = s; var r = s.querySelector('.rank'); if (r) r.textContent = s.dataset.vrank; });
+        ord.forEach(function (s, i) { s.classList.remove('v-off'); last.after(s); last = s; var r = s.querySelector('.rank'); if (r) r.textContent = i + 1; });
         g.t.classList.toggle('v-off', !ord.length);
         shown += ord.length;
       });
