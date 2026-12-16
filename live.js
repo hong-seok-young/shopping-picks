@@ -4,7 +4,7 @@
     '.lv.dn{color:#fff;background:#2f7a4f}.lv.up{color:#fff;background:#a23b3b}.lv.so{color:#fff;background:#555}.lv.lo{color:#2f7a4f;border:1px solid #2f7a4f}' +
     '.lvstamp{font-size:10.5px;color:var(--muted,#5d6577)}';
   function won(n) { return (n || 0).toLocaleString('ko-KR'); }
-  function pidOf(s) { var a = s.querySelector('a.go') || s.querySelector('a[href*="/products/"]'); var m = a && a.href.match(/products\/(\d+)/); return m ? m[1] : ''; }
+  function pidOf(s) { var a = s.querySelector('a.go') || s.querySelector('a[href*="/products/"]'); var m = a && a.href.match(/(?:products\/|goodsNo=A)(\d+)/); return m ? m[1] : ''; }
   function apply(d) {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     window.spLive = d;

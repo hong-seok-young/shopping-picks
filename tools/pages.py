@@ -10,7 +10,7 @@ for f in sorted(glob.glob(os.path.join(root, '*.html'))):
     s = open(f, encoding='utf-8').read()
     ids = []
     for sec in re.findall(r'<section class="item".*?</section>', s, re.S):
-        m = re.search(r'class="go" href="https://www\.(?:musinsa\.com|hwahae\.co\.kr)/products/(\d+)', sec)
+        m = re.search(r'class="go" href="https://www\.(?:(?:musinsa\.com|hwahae\.co\.kr)/products/|oliveyoung\.co\.kr/store/goods/getGoodsDetail\.do\?goodsNo=A)(\d+)', sec)
         if m and m.group(1) not in ids:
             ids.append(m.group(1))
     if name == 'knit.html':  # knit cards are rendered from DATA in the page

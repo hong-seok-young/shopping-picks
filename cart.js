@@ -8,7 +8,7 @@
     dispatchEvent(new Event('spcart'));
   }
   function txt(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
-  function pidOf(s) { var a = s.querySelector('a.go') || s.querySelector('a[href*="/products/"]'); var m = a && a.href.match(/products\/(\d+)/); return m ? m[1] : ''; }
+  function pidOf(s) { var a = s.querySelector('a.go') || s.querySelector('a[href*="/products/"]'); var m = a && a.href.match(/(?:products\/|goodsNo=A)(\d+)/); return m ? m[1] : ''; }
   function info(s) {
     var h2 = s.querySelector('h2'), name = '';
     if (h2) { var c = h2.cloneNode(true); c.querySelectorAll('.rank,.tag,.itools').forEach(function (e) { e.remove(); }); name = c.textContent.trim(); }
